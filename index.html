@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <title>너굴마을 다중 요리 포인트 계산기</title>
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <style>
+    body {
+      font-family: "Pretendard", sans-serif;
+      background: #f4f7fb;
+      color: #333;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      margin: 20px;
+    }
+    h1 {
+      color: #2a7ae4;
+      margin-bottom: 12px;
+    }
+    .container {
+      width: 100%;
+      max-width: 980px;
+    }
+    table {
+      border-collapse: collapse;
+      width: 100%;
+      background: white;
+      box-shadow: 0 4px 10px rgba(0,0,0,0.08);
+      border-radius: 10px;
+      overflow: hidden;
+    }
+    th, td {
+      border-bottom: 1px solid #eee;
+      text-align: center;
+      padding: 12px;
+      font-size: 14px;
+    }
+    th {
+      background-color: #2a7ae4;
+      color: white;
+      font-weight: 600;
+    }
+    input[type="number"] {
+      width: 80px;
+      padding: 6px;
+      text-align: center;
+      border-radius: 6px;
+      border: 1px solid #ccc;
+    }
+    .controls {
+      display:flex;
+      gap:10px;
+      margin:12px 0 0 0;
+      flex-wrap:wrap;
+    }
+    button {
+      background-color: #2a7ae4;
+      color: white;
+      border: none;
+      padding: 10px 16px;
+      border-radius: 8px;
+      cursor: pointer;
+      font-size: 14px;
+    }
+    button.secondary {
+      background:#6c757d;
+    }
+    .result {
+      margin-top: 18px;
+      font-size: 20px;
+      font-weight: bold;
+    }
+    .small {
+      font-size: 12px;
+      color:#666;
+      margin-top:6px;
+    }
+    @media (max-width:640px){
+      th, td { padding:8px; font-size:13px; }
+      input[type="number"]{ width:60px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>🍳 너굴마을 다중 요리 포인트 계산기</h1>
+    <div class="small">수량을 입력한 뒤 "총합 계산하기"를 누르세요. "내보내기"로 CSV 저장 가능.</div>
+
+    <table>
+      <thead>
+        <tr>
+          <th>요리 이름</th>
+          <th>포인트</th>
+          <th>수량</th>
+          <th>합계</th>
+        </tr>
+      </thead>
+      <tbody id="table-body"></tbody>
+    </table>
+
+    <div class="controls">
+      <button onclick="calculateAll()">총합 계산하기</button>
+      <button class="secondary" onclick="clearAll()">초기화</button>
+      <button onclick="exportCSV()">내보내기 (CSV)</button>
+      <button onclick="toggleRealtime()">실시간 계산: <span id="realtime-label">꺼짐</span></button>
+    </div>
+
+    <div class="result" id="result">총 포인트: 0점</div>
+  </div>
+
+  <script>
+    const dishes = {
+      "마늘 바게트": 3628,
+      "당근 케이크": 463,
+      "감자전": 264,
+      "호박죽": 514,
+      "씨앗 호떡": 446,
+      "수박주스": 158,
+      "해파리 냉채": 115500,
+      "가오리찜": 104046,
+      "서프 앤 터프": 115080,
+      "장어초밥": 104374,
+      "연어새우장": 127500,
+      "참치초밥": 104374,
+      "간장게장": 7700,
+      "새우 감바스": 11250,
+      "오징어 덮밥": 4217,
+      "스테이크 플레이트": 10350,
+      "파닭": 10350,
+      "돼지고기볶음": 10350,
+      "해산물 꼬치": 49920,
+      "비법 소스": 47580,
+      "수제 함박 스테이크": 47580,
+      "10년근 인삼": 48000,
+      "맛의 기원 (地)": 6500000,
+      "맛의 기원 (海)": 7500000
+    };
+
+    const tbody = document.getElementById("table-body");
+    let realtime = false;
+
+    function createRow(name, point) {
+      const row = document.createElement("tr");
+      row.innerHTML = `
+        <td style="text-align:left;padding-left:16px">${name}</td>
+        <td>${point.toLocaleString()}</td>
+        <td><input type="number" min="0" value="0" data-name="${name}"></td>
+        <td class="subtotal">0</td>
+      `;
+      const input = row.querySelector("input");
+      input.addEventListener("input", () => {
+        if (realtime) calculateAll();
+      });
+      return row;
+    }
+
+    for (const [name, point] of Object.entries(dishes)) {
+      tbody.appendChild(createRow(name, point));
+    }
+
+    function calculateAll() {
+      let total = 0;
+      document.querySelectorAll("#table-body tr").forEach(row => {
+        const name = row.querySelector("input").dataset.name;
+        const count = parseInt(row.querySelector("input").value) || 0;
+        const subtotal = dishes[name] * count;
+        row.querySelector(".subtotal").innerText = subtotal.toLocaleString();
+        total += subtotal;
+      });
+      document.getElementById("result").innerText = 
+        `총 포인트: ${total.toLocaleString()} 점`;
+      return total;
+    }
+
+    function clearAll() {
+      document.querySelectorAll("#table-body input").forEach(i => i.value = 0);
+      document.querySelectorAll(".subtotal").forEach(s => s.innerText = "0");
+      document.getElementById("result").innerText = `총 포인트: 0점`;
+    }
+
+    function exportCSV() {
+      let rows = [["요리 이름","포인트","수량","합계"]];
+      document.querySelectorAll("#table-body tr").forEach(row => {
+        const name = row.querySelector("input").dataset.name;
+        const point = dishes[name];
+        const count = parseInt(row.querySelector("input").value) || 0;
+        const subtotal = point * count;
+        rows.push([name, point, count, subtotal]);
+      });
+      const csv = rows.map(r => r.map(c => `"${String(c).replace(/"/g,'""')}"`).join(",")).join("\n");
+      const blob = new Blob([csv], {type: "text/csv"});
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url;
+      a.download = "raccoonmaeul_points.csv";
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    function toggleRealtime() {
+      realtime = !realtime;
+      document.getElementById("realtime-label").innerText = realtime ? "켜짐" : "꺼짐";
+      if (realtime) calculateAll();
+    }
+
+    // Allow saving and loading simple JSON state (local)
+    function saveState() {
+      const state = {};
+      document.querySelectorAll("#table-body input").forEach(i => {
+        state[i.dataset.name] = i.value;
+      });
+      localStorage.setItem("raccoon_state_v1", JSON.stringify(state));
+    }
+    function loadState() {
+      const state = JSON.parse(localStorage.getItem("raccoon_state_v1") || "{}");
+      document.querySelectorAll("#table-body input").forEach(i => {
+        if (state[i.dataset.name] !== undefined) i.value = state[i.dataset.name];
+      });
+      calculateAll();
+    }
+    // Auto-save every 10s (if user wants). Not enabled by default.
+    // setInterval(saveState, 10000);
+
+    // Load saved values on start
+    loadState();
+  </script>
+</body>
+</html>
